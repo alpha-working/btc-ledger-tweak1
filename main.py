@@ -158,7 +158,13 @@ def decide(line):
     if t != last_t:
         step_index += 1
         last_t = t
-    closes.setdefault(asset, []).append(px)
+    hist = closes.setdefault(asset, [])
+    hist.append(px)
+    # Bound retained history: every signal reads at most LOOKBACK+1 closes, so
+    # keeping twice that window preserves each decision while capping memory
+    # on arbitrarily long streams.
+    if len(hist) > 2 * (LOOKBACK + 1):
+        del hist[: len(hist) - 2 * (LOOKBACK + 1)]
     latest_close[asset] = px
 
     # Resolve a pending order: it filled at this candle's open only if this line is
